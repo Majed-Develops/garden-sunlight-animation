@@ -198,6 +198,14 @@
       transform: translateX(-50%);
       display: flex;
       gap: 8px;
+      z-index: 0;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    .zoom-controls.visible {
+      opacity: 1;
       pointer-events: auto;
     }
 
@@ -866,6 +874,12 @@
 
     zoomOut.addEventListener("click", () => resizeCharacters(-0.1));
     zoomIn.addEventListener("click", () => resizeCharacters(0.1));
+
+    const zoomControls = document.querySelector(".zoom-controls");
+    document.addEventListener("click", (e) => {
+      if (e.target.closest("button, input, .char-pill, .zoom-controls, #characters-wrapper")) return;
+      zoomControls.classList.toggle("visible");
+    });
 
     /* =========================================================================
        2. BACKGROUND IMAGE PICKER (100% SCREEN)
