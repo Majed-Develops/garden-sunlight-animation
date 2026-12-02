@@ -1,0 +1,1466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2-Character Comic Reel Studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #FAFAFA;
+      background-image: radial-gradient(#E4E4E7 1px, transparent 1px);
+      background-size: 20px 20px;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      user-select: none;
+    }
+
+    /* 100% Full-Screen Background Layer */
+    #bg-layer {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    .record-btn {
+      position: fixed;
+      top: 16px;
+      right: 16px;
+      z-index: 60;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 16px;
+      border: 1.5px solid #18181B;
+      border-radius: 999px;
+      background: #FFFFFF;
+      color: #18181B;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+    }
+
+    .record-btn.recording {
+      background: #DC2626;
+      border-color: #DC2626;
+      color: #FFFFFF;
+    }
+
+    .record-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #DC2626;
+    }
+
+    .recording .record-dot {
+      border-radius: 2px;
+      background: #FFFFFF;
+    }
+
+    .recording-review {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: rgba(24, 24, 27, 0.72);
+    }
+
+    .recording-review.open {
+      display: flex;
+    }
+
+    .review-card {
+      width: min(760px, 100%);
+      padding: 18px;
+      border-radius: 18px;
+      background: #FFFFFF;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+    }
+
+    .review-card video {
+      display: block;
+      width: 100%;
+      max-height: 65vh;
+      background: #18181B;
+      border-radius: 12px;
+    }
+
+    .review-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 14px;
+    }
+
+    .review-actions button {
+      padding: 10px 18px;
+      border: 1.5px solid #18181B;
+      border-radius: 999px;
+      background: #FFFFFF;
+      color: #18181B;
+      font: inherit;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    #save-recording {
+      background: #18181B;
+      color: #FFFFFF;
+    }
+
+    /* Draggable Shared Character Container */
+    #characters-wrapper {
+      --character-scale: 1;
+      --char-width: 240px;
+      --char-height: 360px;
+      position: absolute;
+      left: 50%;
+      top: 46%;
+      transform: translate(-50%, -50%);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: clamp(8px, 2vw, calc(24px * var(--character-scale)));
+      cursor: grab;
+      z-index: 10;
+      padding: clamp(6px, 1.2vw, calc(12px * var(--character-scale)));
+      border-radius: calc(20px * var(--character-scale));
+      touch-action: none;
+    }
+
+    #characters-wrapper:active {
+      cursor: grabbing;
+    }
+
+    .char-box {
+      width: calc(var(--char-width) * var(--character-scale));
+      height: calc(var(--char-height) * var(--character-scale));
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      pointer-events: none;
+    }
+
+    .char-box svg {
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    /* Bottom-Most UI Bar */
+    .bottom-dock {
+      position: fixed;
+      bottom: 16px;
+      left: 16px;
+      right: 16px;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      z-index: 50;
+      pointer-events: none;
+      min-width: 0;
+    }
+
+    .dock-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      pointer-events: auto;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .zoom-controls {
+      position: absolute;
+      left: 50%;
+      bottom: 0;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .zoom-btn {
+      width: 46px;
+      height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #18181B;
+      border-radius: 50%;
+      background: #FFFFFF;
+      color: #18181B;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .zoom-btn:hover {
+      background: #F4F4F5;
+    }
+
+    .zoom-btn:active {
+      transform: scale(0.94);
+    }
+
+    /* Expandable Pill Containers for A & B */
+    .char-pill {
+      display: flex;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1.5px solid #18181B;
+      border-radius: 999px;
+      padding: 4px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: 48px;
+      overflow: hidden;
+    }
+
+    .char-pill.expanded {
+      max-width: 720px;
+      padding-right: 10px;
+    }
+
+    .toggle-circle {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      border-radius: 50%;
+      border: none;
+      background: #18181B;
+      color: #FFFFFF;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.25s ease, background-color 0.2s ease;
+    }
+
+    .char-pill.expanded .toggle-circle {
+      background: #EF4444;
+    }
+
+    .toggle-circle:active {
+      transform: scale(0.92);
+    }
+
+    .expr-list {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-left: 8px;
+      opacity: 0;
+      transform: translateX(-8px);
+      transition: opacity 0.25s ease 0.08s, transform 0.25s ease 0.08s;
+      white-space: nowrap;
+    }
+
+    .char-pill.expanded .expr-list {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    .expr-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid #E4E4E7;
+      background: #F4F4F5;
+      color: #18181B;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .expr-btn:hover {
+      background: #E4E4E7;
+    }
+
+    .expr-btn.active {
+      background: #18181B;
+      color: #FFFFFF;
+      border-color: #18181B;
+    }
+
+    /* Dedicated Action Play Button inside expanded bar */
+    .play-trigger {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      border: none;
+      background: #16A34A;
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-left: 4px;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .play-trigger:hover {
+      background: #15803D;
+    }
+
+    .play-trigger:active {
+      transform: scale(0.94);
+    }
+
+    .play-trigger.hidden {
+      display: none;
+    }
+
+    /* Bottom-Right Background Upload Button */
+    .bg-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 46px;
+      padding: 0 18px;
+      border-radius: 999px;
+      border: 1.5px solid #18181B;
+      background: #FFFFFF;
+      color: #18181B;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
+      transition: transform 0.15s ease, background-color 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .bg-btn:hover {
+      background: #F4F4F5;
+    }
+
+    .bg-btn:active {
+      transform: scale(0.96);
+    }
+
+    #bg-input {
+      display: none;
+    }
+
+    @media (max-width: 700px) {
+      #characters-wrapper {
+        --char-width: clamp(108px, 32vw, 180px);
+        --char-height: clamp(162px, 48vw, 270px);
+        gap: clamp(4px, 1.5vw, 12px);
+        padding: 6px;
+      }
+
+      .bottom-dock {
+        bottom: 10px;
+        left: 10px;
+        right: 10px;
+        align-items: flex-end;
+        gap: 8px;
+      }
+
+      .dock-group {
+        gap: 6px;
+      }
+
+      .char-pill.expanded {
+        max-width: calc(100vw - 20px);
+      }
+
+      .expr-list {
+        max-width: calc(100vw - 78px);
+        overflow-x: auto;
+        scrollbar-width: none;
+      }
+
+      .expr-list::-webkit-scrollbar {
+        display: none;
+      }
+
+      .expr-btn {
+        padding: 7px 10px;
+      }
+
+      .zoom-controls {
+        bottom: 56px;
+      }
+
+      .zoom-btn,
+      .bg-btn,
+      .record-btn {
+        height: 42px;
+      }
+
+      .zoom-btn {
+        width: 42px;
+      }
+
+      .bg-btn {
+        padding: 0 12px;
+        font-size: 12px;
+      }
+
+      .record-btn {
+        top: 10px;
+        right: 10px;
+        padding: 0 12px;
+        font-size: 12px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      #characters-wrapper {
+        --char-width: clamp(92px, 29vw, 130px);
+        --char-height: clamp(138px, 43.5vw, 195px);
+      }
+
+      .bottom-dock {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .bottom-dock > .dock-group:first-child {
+        justify-content: flex-start;
+      }
+
+      .bottom-dock > .dock-group:last-child {
+        justify-content: flex-end;
+      }
+
+      .zoom-controls {
+        bottom: 94px;
+      }
+
+      .review-card {
+        padding: 10px;
+      }
+    }
+
+    /* Question Marks Animation */
+    @keyframes popFloat {
+      0% { opacity: 0; transform: translateY(10px) scale(0.6); }
+      20% { opacity: 1; transform: translateY(-2px) scale(1.05); }
+      80% { opacity: 1; transform: translateY(-4px) scale(1); }
+      100% { opacity: 0; transform: translateY(-12px) scale(0.8); }
+    }
+
+    .q-marks-anim {
+      animation: popFloat 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      transform-origin: 95px 105px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Fullscreen Background -->
+  <div id="bg-layer"></div>
+
+  <button class="record-btn" id="record-trigger" type="button">
+    <span class="record-dot" aria-hidden="true"></span>
+    <span id="record-label">Record</span>
+  </button>
+
+  <!-- Draggable Duo Container -->
+  <div id="characters-wrapper" title="Click and hold to drag characters">
+    
+    <!-- ==================== CHARACTER A (ALWAYS ON LEFT) ==================== -->
+    <div class="char-box">
+      <svg id="svg-a" viewBox="0 0 260 390" xmlns="http://www.w3.org/2000/svg">
+        <!-- Added Legs matching clean minimalist style & exact height -->
+        <path d="M 106 312 L 106 368 L 90 368" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M 164 312 L 164 368 L 182 368" fill="none" stroke="#000000" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" />
+
+        <!-- Flork-style Torso & Head Body -->
+        <g id="a-body-group">
+          <path
+            d="M 76 312 C 78 215, 92 145, 148 135 C 185 129, 212 146, 212 162 C 212 172, 198 176, 194 176 L 194 312 Z"
+            fill="#FFFFFF"
+            stroke="#000000"
+            stroke-width="5.5"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+
+          <!-- Eyes -->
+          <circle cx="142" cy="158" r="4.2" fill="#000000" />
+          <circle cx="192" cy="156" r="4.2" fill="#000000" />
+
+          <!-- Mouth (Smoothly morphed between closed line & open speaking mouth) -->
+          <path
+            id="a-mouth"
+            d="M 128 179 Q 162 177 195 174"
+            fill="none"
+            stroke="#000000"
+            stroke-width="5.2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <g id="a-mouth-cavity" transform="translate(154, 184) scale(0.01)" opacity="0">
+            <path
+              d="M -18 -7 C -10 -10, 12 -10, 18 -6 C 20 0, 10 8, -8 8 C -20 8, -22 -2, -18 -7 Z"
+              fill="#FFFFFF"
+              stroke="#000000"
+              stroke-width="4.4"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M -12 5 Q -2 -1 8 5"
+              fill="none"
+              stroke="#000000"
+              stroke-width="3.4"
+              stroke-linecap="round"
+            />
+          </g>
+        </g>
+
+        <!-- Confused Question Marks -->
+        <g id="a-qmarks" opacity="0">
+          <text x="64" y="132" font-family="Comic Sans MS, Chalkboard SE, sans-serif" font-weight="900" font-size="28" transform="rotate(-38 64 132)" fill="#000">?</text>
+          <text x="82" y="114" font-family="Comic Sans MS, Chalkboard SE, sans-serif" font-weight="900" font-size="34" transform="rotate(-22 82 114)" fill="#000">?</text>
+          <text x="106" y="102" font-family="Comic Sans MS, Chalkboard SE, sans-serif" font-weight="900" font-size="38" transform="rotate(-8 106 102)" fill="#000">?</text>
+        </g>
+
+        <!-- Left Arm (Viewer's Left) -->
+        <path
+          id="a-left-arm"
+          d="M 104 226 Q 106 258 112 288"
+          fill="none"
+          stroke="#000000"
+          stroke-width="5.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <!-- Flip-Flop Prop attached to Left Hand -->
+        <g id="a-flipflop" opacity="0" transform="translate(68, 128) rotate(-22)">
+          <path
+            d="M -14 -28 C -16 -42, 12 -42, 14 -26 C 16 -10, 18 14, 12 26 C 6 35, -10 33, -12 20 C -14 6, -12 -14, -14 -28 Z"
+            fill="#FFFFFF"
+            stroke="#000000"
+            stroke-width="4.5"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M -13 -6 Q 0 -22 0 -34 M 14 -4 Q 0 -22 0 -34"
+            fill="none"
+            stroke="#000000"
+            stroke-width="4"
+            stroke-linecap="round"
+          />
+        </g>
+
+        <!-- Left Hand -->
+        <g id="a-left-hand" transform="translate(112, 288)">
+          <circle cx="0" cy="0" r="6.5" fill="#000000" />
+          <circle cx="5" cy="-2" r="3.5" fill="#000000" />
+        </g>
+
+        <!-- Right Arm (Viewer's Right) -->
+        <path
+          id="a-right-arm"
+          d="M 194 226 Q 202 256 206 284"
+          fill="none"
+          stroke="#000000"
+          stroke-width="5.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <!-- Right Hand -->
+        <g id="a-right-hand" transform="translate(206, 284)">
+          <circle cx="0" cy="0" r="6.5" fill="#000000" />
+          <circle cx="-4" cy="-2" r="3.5" fill="#000000" />
+        </g>
+      </svg>
+    </div>
+
+    <!-- ==================== CHARACTER B (ALWAYS ON RIGHT) ==================== -->
+    <div class="char-box">
+      <svg id="svg-b" viewBox="0 0 260 390" xmlns="http://www.w3.org/2000/svg">
+        <!-- Torso & Legs Outline -->
+        <path
+          d="M 122 184 L 122 195 C 106 199, 100 212, 98 232 L 94 282 L 92 356 L 76 367 L 106 364 L 108 286 L 136 286 L 142 366 L 174 372 L 154 356 L 150 282 L 146 232 C 144 212, 138 199, 134 195 L 134 184"
+          fill="#FFFFFF"
+          stroke="#000000"
+          stroke-width="5.2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <!-- Left Arm (Viewer's Left - clean double-stroked path, no shoulder circles) -->
+        <path
+          id="b-left-arm-out"
+          d="M 103 216 L 93 252 L 86 280"
+          fill="none"
+          stroke="#000000"
+          stroke-width="14"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          id="b-left-arm-in"
+          d="M 103 216 L 93 252 L 86 280"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="4.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <!-- Right Arm (Viewer's Right - clean double-stroked path, no shoulder circles) -->
+        <path
+          id="b-right-arm-out"
+          d="M 143 216 L 152 252 L 158 282"
+          fill="none"
+          stroke="#000000"
+          stroke-width="14"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          id="b-right-arm-in"
+          d="M 143 216 L 152 252 L 158 282"
+          fill="none"
+          stroke="#FFFFFF"
+          stroke-width="4.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+
+        <!-- Left Hand Group -->
+        <g id="b-left-hand" transform="translate(86, 280)">
+          <path
+            id="b-lhand-shape"
+            d="M -4 -3 C -8 2, -12 7, -9 10 C -7 12, -4 8, -3 6 C -4 12, -4 18, -1 18 C 2 18, 2 11, 2 8 C 3 13, 4 17, 7 17 C 9 16, 8 9, 6 3 C 5 -1, 1 -4, -4 -3 Z"
+            fill="#FFFFFF"
+            stroke="#000000"
+            stroke-width="4.2"
+            stroke-linejoin="round"
+          />
+          <g id="b-lhand-ok" opacity="0">
+            <path
+              d="M -4 4 C -10 -4, -18 -14, -14 -18 C -11 -20, -5 -10, -2 -4 C -4 -14, -7 -26, -2 -28 C 2 -29, 4 -15, 4 -6 C 6 -16, 9 -25, 13 -23 C 16 -21, 12 -10, 9 -2 C 14 -6, 20 -4, 18 2 C 16 8, 8 10, 2 8 Z"
+              fill="#FFFFFF"
+              stroke="#000000"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+            <circle cx="10" cy="-2" r="5.5" fill="#FFFFFF" stroke="#000000" stroke-width="3.8" />
+          </g>
+        </g>
+
+        <!-- Scratch Motion Lines -->
+        <g id="b-scratch-lines" opacity="0">
+          <path d="M 74 106 Q 82 95 94 94" fill="none" stroke="#000000" stroke-width="3.5" stroke-linecap="round" />
+          <path d="M 68 100 Q 78 88 92 87" fill="none" stroke="#000000" stroke-width="3" stroke-linecap="round" />
+        </g>
+
+        <!-- Right Hand Group -->
+        <g id="b-right-hand" transform="translate(158, 282)">
+          <path
+            id="b-rhand-shape"
+            d="M 4 -3 C 8 2, 12 7, 9 10 C 7 12, 4 8, 3 6 C 4 12, 4 18, 1 18 C -2 18, -2 11, -2 8 C -3 13, -4 17, -7 17 C -9 16, -8 9, -6 3 C -5 -1, -1 -4, 4 -3 Z"
+            fill="#FFFFFF"
+            stroke="#000000"
+            stroke-width="4.2"
+            stroke-linejoin="round"
+          />
+          <g id="b-rhand-thumb" opacity="0">
+            <path
+              d="M -5 4 L -5 -12 C -5 -17, 1 -17, 1 -11 L 1 -4 L 8 -4 C 12 -4, 12 1, 8 1 L 9 1 C 13 1, 13 6, 8 6 L 7 6 C 11 6, 11 11, 6 11 L -2 11 C -6 11, -7 7, -5 4 Z"
+              fill="#FFFFFF"
+              stroke="#000000"
+              stroke-width="4"
+              stroke-linejoin="round"
+            />
+          </g>
+        </g>
+
+        <!-- Head Group -->
+        <g id="b-head-group">
+          <ellipse
+            cx="128"
+            cy="140"
+            rx="46"
+            ry="46"
+            fill="#FFFFFF"
+            stroke="#000000"
+            stroke-width="5.2"
+          />
+          <!-- Eyes -->
+          <circle cx="106" cy="133" r="3.8" fill="#000000" />
+          <circle cx="151" cy="133" r="3.8" fill="#000000" />
+
+          <!-- Smoothly Morphing Mouth for Character B -->
+          <ellipse
+            id="b-mouth-outer"
+            cx="128"
+            cy="151"
+            rx="6"
+            ry="0.4"
+            fill="#000000"
+            stroke="#000000"
+            stroke-width="3.6"
+            stroke-linejoin="round"
+          />
+          <ellipse
+            id="b-mouth-inner"
+            cx="130.5"
+            cy="153.5"
+            rx="0.1"
+            ry="0.1"
+            fill="#FFFFFF"
+          />
+        </g>
+      </svg>
+    </div>
+
+  </div>
+
+  <!-- Bottom-Most Dock -->
+  <div class="bottom-dock">
+    <div class="dock-group">
+      <!-- Character A Expandable Pill -->
+      <div class="char-pill" id="pill-a">
+        <button class="toggle-circle" id="btn-toggle-a">A</button>
+        <div class="expr-list">
+          <button class="expr-btn active" data-char="A" data-expr="neutral">Neutral</button>
+          <button class="expr-btn" data-char="A" data-expr="confused">Confused</button>
+          <button class="expr-btn" data-char="A" data-expr="getout">Get Out</button>
+          <button class="expr-btn" data-char="A" data-expr="okay">Okay</button>
+          <button class="expr-btn" data-char="A" data-expr="idk">IDK</button>
+          <button class="expr-btn" data-char="A" data-expr="speaking">Speaking</button>
+          <button class="play-trigger hidden" id="play-a" title="Trigger Expression Action">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Play
+          </button>
+        </div>
+      </div>
+
+      <!-- Character B Expandable Pill -->
+      <div class="char-pill" id="pill-b">
+        <button class="toggle-circle" id="btn-toggle-b">B</button>
+        <div class="expr-list">
+          <button class="expr-btn active" data-char="B" data-expr="neutral">Neutral</button>
+          <button class="expr-btn" data-char="B" data-expr="idk">IDK</button>
+          <button class="expr-btn" data-char="B" data-expr="confused">Confused</button>
+          <button class="expr-btn" data-char="B" data-expr="okay">Okay</button>
+          <button class="expr-btn" data-char="B" data-expr="speaking">Speaking</button>
+          <button class="play-trigger hidden" id="play-b" title="Trigger Expression Action">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="5 3 19 12 5 21 5 3"></polygon>
+            </svg>
+            Play
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="zoom-controls" aria-label="Character size controls">
+      <button class="zoom-btn" id="zoom-out" type="button" title="Make characters smaller" aria-label="Make characters smaller">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle>
+          <path d="M15.5 15.5 21 21"></path>
+          <path d="M7.5 10.5h6"></path>
+        </svg>
+      </button>
+      <button class="zoom-btn" id="zoom-in" type="button" title="Make characters larger" aria-label="Make characters larger">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="10.5" cy="10.5" r="6.5"></circle>
+          <path d="M15.5 15.5 21 21"></path>
+          <path d="M7.5 10.5h6M10.5 7.5v6"></path>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Bottom-Right Background Picker -->
+    <div class="dock-group">
+      <input type="file" id="bg-input" accept="image/*" />
+      <button class="bg-btn" id="bg-trigger">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+          <circle cx="8.5" cy="8.5" r="1.5"></circle>
+          <polyline points="21 15 16 10 5 21"></polyline>
+        </svg>
+        Background
+      </button>
+    </div>
+  </div>
+
+  <div class="recording-review" id="recording-review" role="dialog" aria-modal="true" aria-label="Review recording">
+    <div class="review-card">
+      <video id="recording-preview" controls playsinline></video>
+      <div class="review-actions">
+        <button id="discard-recording" type="button">Discard</button>
+        <button id="save-recording" type="button">Save recording</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       1. DRAGGABLE SHARED CHARACTER CONTAINER
+       ========================================================================= */
+    const wrapper = document.getElementById("characters-wrapper");
+    let isDragging = false;
+    let dragOffsetX = 0;
+    let dragOffsetY = 0;
+
+    wrapper.addEventListener("pointerdown", (e) => {
+      isDragging = true;
+      const rect = wrapper.getBoundingClientRect();
+      wrapper.style.transform = "none";
+      wrapper.style.left = rect.left + "px";
+      wrapper.style.top = rect.top + "px";
+      dragOffsetX = e.clientX - rect.left;
+      dragOffsetY = e.clientY - rect.top;
+      wrapper.setPointerCapture(e.pointerId);
+    });
+
+    wrapper.addEventListener("pointermove", (e) => {
+      if (!isDragging) return;
+      wrapper.style.left = (e.clientX - dragOffsetX) + "px";
+      wrapper.style.top = (e.clientY - dragOffsetY) + "px";
+    });
+
+    wrapper.addEventListener("pointerup", (e) => {
+      isDragging = false;
+      wrapper.releasePointerCapture(e.pointerId);
+    });
+
+    const zoomOut = document.getElementById("zoom-out");
+    const zoomIn = document.getElementById("zoom-in");
+    let characterScale = 1;
+
+    function resizeCharacters(amount) {
+      characterScale = Math.min(1.6, Math.max(0.6, characterScale + amount));
+      wrapper.style.setProperty("--character-scale", characterScale.toFixed(1));
+    }
+
+    zoomOut.addEventListener("click", () => resizeCharacters(-0.1));
+    zoomIn.addEventListener("click", () => resizeCharacters(0.1));
+
+    /* =========================================================================
+       2. BACKGROUND IMAGE PICKER (100% SCREEN)
+       ========================================================================= */
+    const bgTrigger = document.getElementById("bg-trigger");
+    const bgInput = document.getElementById("bg-input");
+    const bgLayer = document.getElementById("bg-layer");
+    let recordingBackground = null;
+
+    bgTrigger.addEventListener("click", () => bgInput.click());
+    bgInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      bgLayer.style.backgroundImage = `url("${url}")`;
+      const image = new Image();
+      image.onload = () => recordingBackground = image;
+      image.src = url;
+    });
+
+    /* =========================================================================
+       3. EXPANDABLE PILLS (A / B -> X)
+       ========================================================================= */
+    const pillA = document.getElementById("pill-a");
+    const btnToggleA = document.getElementById("btn-toggle-a");
+    const pillB = document.getElementById("pill-b");
+    const btnToggleB = document.getElementById("btn-toggle-b");
+
+    function togglePill(pill, btn, label) {
+      const expanding = !pill.classList.contains("expanded");
+      if (expanding) {
+        pillA.classList.remove("expanded");
+        btnToggleA.textContent = "A";
+        pillB.classList.remove("expanded");
+        btnToggleB.textContent = "B";
+      }
+      pill.classList.toggle("expanded", expanding);
+      btn.textContent = expanding ? "✕" : label;
+    }
+
+    btnToggleA.addEventListener("click", () => togglePill(pillA, btnToggleA, "A"));
+    btnToggleB.addEventListener("click", () => togglePill(pillB, btnToggleB, "B"));
+
+    /* =========================================================================
+       4. SMOOTH INTERPOLATION ENGINE
+       ========================================================================= */
+    function lerp(a, b, t) {
+      return a + (b - a) * t;
+    }
+
+    function easeInOutCubic(t) {
+      return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+    }
+
+    /* =========================================================================
+       5. CHARACTER A POSES & ANIMATION CONTROLLER
+       ========================================================================= */
+    const domA = {
+      bodyGroup: document.getElementById("a-body-group"),
+      leftArm: document.getElementById("a-left-arm"),
+      rightArm: document.getElementById("a-right-arm"),
+      leftHand: document.getElementById("a-left-hand"),
+      rightHand: document.getElementById("a-right-hand"),
+      flipflop: document.getElementById("a-flipflop"),
+      qmarks: document.getElementById("a-qmarks"),
+      mouth: document.getElementById("a-mouth"),
+      mouthCavity: document.getElementById("a-mouth-cavity"),
+      playBtn: document.getElementById("play-a")
+    };
+
+    const posesA = {
+      neutral: {
+        lsx: 104, lsy: 226, lex: 106, ley: 258, lwx: 112, lwy: 288,
+        rsx: 194, rsy: 226, rex: 202, rey: 256, rwx: 206, rwy: 284,
+        headTilt: 0, mouthCurve: 177, flipflopOp: 0
+      },
+      confused: {
+        lsx: 102, lsy: 226, lex: 103, ley: 258, lwx: 105, lwy: 288,
+        rsx: 194, rsy: 226, rex: 196, rey: 256, rwx: 196, rwy: 284,
+        headTilt: -3, mouthCurve: 173, flipflopOp: 0
+      },
+      getout: {
+        lsx: 92, lsy: 234, lex: 66, ley: 215, lwx: 76, lwy: 162,
+        rsx: 194, rsy: 224, rex: 218, rey: 244, rwx: 198, rwy: 268,
+        headTilt: 0, mouthCurve: 177, flipflopOp: 1
+      },
+      okay: {
+        lsx: 104, lsy: 226, lex: 124, ley: 266, lwx: 152, lwy: 218,
+        rsx: 194, rsy: 226, rex: 218, rey: 254, rwx: 232, rwy: 192,
+        headTilt: -2, mouthCurve: 186, flipflopOp: 0
+      },
+      idk: {
+        lsx: 104, lsy: 226, lex: 78, ley: 264, lwx: 66, lwy: 210,
+        rsx: 194, rsy: 226, rex: 216, rey: 264, rwx: 228, rwy: 212,
+        headTilt: 0, mouthCurve: 177, flipflopOp: 0
+      },
+      speaking: {
+        lsx: 104, lsy: 226, lex: 116, ley: 264, lwx: 136, lwy: 234,
+        rsx: 194, rsy: 226, rex: 212, rey: 260, rwx: 226, rwy: 216,
+        headTilt: -1, mouthCurve: 176, flipflopOp: 0
+      }
+    };
+
+    let currentA = { ...posesA.neutral };
+    let animIdA = null;
+    let mouthAnimIdA = null;
+    let mouthOpenValA = 0; // 0 = closed, 1 = open
+    let selectedExprA = "neutral";
+    let toggleStateA = false;
+    let timeoutA = null;
+
+    function renderMouthA(openT) {
+      // Smoothly opens jaw/mouth cavity from 0 to 1
+      const scale = lerp(0.05, 1, openT);
+      const yPos = lerp(179, 184, openT);
+      domA.mouthCavity.setAttribute("opacity", openT > 0.02 ? Math.min(1, openT * 1.4).toFixed(3) : "0");
+      domA.mouthCavity.setAttribute("transform", `translate(154, ${yPos}) scale(${scale})`);
+      // Upper lip lifts slightly as mouth opens
+      const upperCurve = lerp(currentA.mouthCurve, 171, openT);
+      domA.mouth.setAttribute("d", `M 128 179 Q 162 ${upperCurve} 195 174`);
+    }
+
+    function renderA(p) {
+      domA.leftArm.setAttribute("d", `M ${p.lsx} ${p.lsy} Q ${p.lex} ${p.ley} ${p.lwx} ${p.lwy}`);
+      domA.rightArm.setAttribute("d", `M ${p.rsx} ${p.rsy} Q ${p.rex} ${p.rey} ${p.rwx} ${p.rwy}`);
+      domA.leftHand.setAttribute("transform", `translate(${p.lwx}, ${p.lwy})`);
+      domA.rightHand.setAttribute("transform", `translate(${p.rwx}, ${p.rwy})`);
+      domA.flipflop.setAttribute("opacity", p.flipflopOp);
+      domA.bodyGroup.setAttribute("transform", `rotate(${p.headTilt} 145 240)`);
+      renderMouthA(mouthOpenValA);
+    }
+
+    function morphA(targetPose, duration = 420, onComplete = null) {
+      if (animIdA) cancelAnimationFrame(animIdA);
+      const start = { ...currentA };
+      const t0 = performance.now();
+
+      function step(now) {
+        const raw = Math.min((now - t0) / duration, 1);
+        const e = easeInOutCubic(raw);
+
+        for (const key of ["lsx","lsy","lex","ley","lwx","lwy","rsx","rsy","rex","rey","rwx","rwy","headTilt","mouthCurve","flipflopOp"]) {
+          currentA[key] = lerp(start[key], targetPose[key], e);
+        }
+        renderA(currentA);
+
+        if (raw < 1) {
+          animIdA = requestAnimationFrame(step);
+        } else {
+          currentA = { ...targetPose };
+          renderA(currentA);
+          if (onComplete) onComplete();
+        }
+      }
+      animIdA = requestAnimationFrame(step);
+    }
+
+    function animateMouthA(targetOpen, duration = 260) {
+      if (mouthAnimIdA) cancelAnimationFrame(mouthAnimIdA);
+      const startVal = mouthOpenValA;
+      const endVal = targetOpen ? 1 : 0;
+      const t0 = performance.now();
+
+      function step(now) {
+        const raw = Math.min((now - t0) / duration, 1);
+        const e = easeInOutCubic(raw);
+        mouthOpenValA = lerp(startVal, endVal, e);
+        renderMouthA(mouthOpenValA);
+
+        if (raw < 1) {
+          mouthAnimIdA = requestAnimationFrame(step);
+        } else {
+          mouthOpenValA = endVal;
+          renderMouthA(mouthOpenValA);
+        }
+      }
+      mouthAnimIdA = requestAnimationFrame(step);
+    }
+
+    document.querySelectorAll('.expr-btn[data-char="A"]').forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll('.expr-btn[data-char="A"]').forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        if (timeoutA) clearTimeout(timeoutA);
+        selectedExprA = btn.dataset.expr;
+        toggleStateA = false;
+        animateMouthA(false, 180);
+        domA.qmarks.classList.remove("q-marks-anim");
+        domA.qmarks.setAttribute("opacity", "0");
+
+        if (selectedExprA === "neutral") {
+          domA.playBtn.classList.add("hidden");
+          morphA(posesA.neutral);
+        } else {
+          domA.playBtn.classList.remove("hidden");
+          if (selectedExprA === "confused") {
+            morphA(posesA.confused);
+          } else if (selectedExprA === "speaking") {
+            morphA(posesA.speaking);
+          } else {
+            morphA(posesA.neutral);
+          }
+        }
+      });
+    });
+
+    domA.playBtn.addEventListener("click", () => {
+      if (timeoutA) clearTimeout(timeoutA);
+
+      if (selectedExprA === "confused") {
+        domA.qmarks.classList.remove("q-marks-anim");
+        void domA.qmarks.offsetWidth;
+        domA.qmarks.classList.add("q-marks-anim");
+      } else if (selectedExprA === "getout") {
+        toggleStateA = !toggleStateA;
+        morphA(toggleStateA ? posesA.getout : posesA.neutral, 450);
+      } else if (selectedExprA === "okay") {
+        morphA(posesA.okay, 380, () => {
+          timeoutA = setTimeout(() => {
+            morphA(posesA.neutral, 400);
+          }, 1000);
+        });
+      } else if (selectedExprA === "idk") {
+        toggleStateA = !toggleStateA;
+        morphA(toggleStateA ? posesA.idk : posesA.neutral, 400);
+      } else if (selectedExprA === "speaking") {
+        toggleStateA = !toggleStateA;
+        animateMouthA(toggleStateA, 260);
+      }
+    });
+
+    /* =========================================================================
+       6. CHARACTER B POSES & ANIMATION CONTROLLER
+       ========================================================================= */
+    const domB = {
+      leftArmOut: document.getElementById("b-left-arm-out"),
+      leftArmIn: document.getElementById("b-left-arm-in"),
+      rightArmOut: document.getElementById("b-right-arm-out"),
+      rightArmIn: document.getElementById("b-right-arm-in"),
+      leftHand: document.getElementById("b-left-hand"),
+      rightHand: document.getElementById("b-right-hand"),
+      lHandShape: document.getElementById("b-lhand-shape"),
+      lHandOk: document.getElementById("b-lhand-ok"),
+      rHandShape: document.getElementById("b-rhand-shape"),
+      rHandThumb: document.getElementById("b-rhand-thumb"),
+      scratchLines: document.getElementById("b-scratch-lines"),
+      mouthOuter: document.getElementById("b-mouth-outer"),
+      mouthInner: document.getElementById("b-mouth-inner"),
+      playBtn: document.getElementById("play-b")
+    };
+
+    const posesB = {
+      neutral: {
+        lsx: 103, lsy: 216, lex: 93, ley: 252, lwx: 86, lwy: 280, lRot: 0,
+        rsx: 143, rsy: 216, rex: 152, rey: 252, rwx: 158, rwy: 282, rRot: 0,
+        okMode: 0, scratchOp: 0
+      },
+      idk: {
+        lsx: 103, lsy: 216, lex: 90, ley: 254, lwx: 72, lwy: 238, lRot: 68,
+        rsx: 143, rsy: 216, rex: 156, rey: 254, rwx: 174, rwy: 238, rRot: -68,
+        okMode: 0, scratchOp: 0
+      },
+      confused: {
+        lsx: 103, lsy: 216, lex: 66, ley: 185, lwx: 84, lwy: 112, lRot: 135,
+        rsx: 143, rsy: 216, rex: 156, rey: 252, rwx: 172, rwy: 232, rRot: -65,
+        okMode: 0, scratchOp: 1
+      },
+      okay: {
+        lsx: 103, lsy: 216, lex: 68, ley: 206, lwx: 62, lwy: 144, lRot: 0,
+        rsx: 143, rsy: 216, rex: 158, rey: 254, rwx: 172, rwy: 224, rRot: 0,
+        okMode: 1, scratchOp: 0
+      },
+      speaking: {
+        lsx: 103, lsy: 216, lex: 88, ley: 254, lwx: 70, lwy: 222, lRot: 115,
+        rsx: 143, rsy: 216, rex: 152, rey: 252, rwx: 158, rwy: 282, rRot: 0,
+        okMode: 0, scratchOp: 0
+      }
+    };
+
+    let currentB = { ...posesB.neutral };
+    let animIdB = null;
+    let mouthAnimIdB = null;
+    let mouthOpenValB = 0; // 0 = closed line, 1 = open mouth
+    let selectedExprB = "neutral";
+    let toggleStateB = false;
+    let timeoutB = null;
+
+    function renderMouthB(openT) {
+      const rx = lerp(6, 11, openT);
+      const ry = lerp(0.4, 7.5, openT);
+      const cy = lerp(151, 153, openT);
+      domB.mouthOuter.setAttribute("cx", "128");
+      domB.mouthOuter.setAttribute("cy", cy.toFixed(2));
+      domB.mouthOuter.setAttribute("rx", rx.toFixed(2));
+      domB.mouthOuter.setAttribute("ry", ry.toFixed(2));
+
+      domB.mouthInner.setAttribute("rx", lerp(0.1, 6, openT).toFixed(2));
+      domB.mouthInner.setAttribute("ry", lerp(0.1, 3.5, openT).toFixed(2));
+    }
+
+    function renderB(p) {
+      const lPath = `M ${p.lsx} ${p.lsy} L ${p.lex} ${p.ley} L ${p.lwx} ${p.lwy}`;
+      domB.leftArmOut.setAttribute("d", lPath);
+      domB.leftArmIn.setAttribute("d", lPath);
+      domB.leftHand.setAttribute("transform", `translate(${p.lwx}, ${p.lwy}) rotate(${p.lRot})`);
+
+      const rPath = `M ${p.rsx} ${p.rsy} L ${p.rex} ${p.rey} L ${p.rwx} ${p.rwy}`;
+      domB.rightArmOut.setAttribute("d", rPath);
+      domB.rightArmIn.setAttribute("d", rPath);
+      domB.rightHand.setAttribute("transform", `translate(${p.rwx}, ${p.rwy}) rotate(${p.rRot})`);
+
+      domB.scratchLines.setAttribute("opacity", p.scratchOp);
+
+      const showOk = p.okMode > 0.5;
+      domB.lHandShape.setAttribute("opacity", showOk ? "0" : "1");
+      domB.lHandOk.setAttribute("opacity", showOk ? "1" : "0");
+      domB.rHandShape.setAttribute("opacity", showOk ? "0" : "1");
+      domB.rHandThumb.setAttribute("opacity", showOk ? "1" : "0");
+
+      renderMouthB(mouthOpenValB);
+    }
+
+    function morphB(targetPose, duration = 420, onComplete = null) {
+      if (animIdB) cancelAnimationFrame(animIdB);
+      const start = { ...currentB };
+      const t0 = performance.now();
+
+      function step(now) {
+        const raw = Math.min((now - t0) / duration, 1);
+        const e = easeInOutCubic(raw);
+
+        for (const key of ["lsx","lsy","lex","ley","lwx","lwy","lRot","rsx","rsy","rex","rey","rwx","rwy","rRot","okMode","scratchOp"]) {
+          currentB[key] = lerp(start[key], targetPose[key], e);
+        }
+        renderB(currentB);
+
+        if (raw < 1) {
+          animIdB = requestAnimationFrame(step);
+        } else {
+          currentB = { ...targetPose };
+          renderB(currentB);
+          if (onComplete) onComplete();
+        }
+      }
+      animIdB = requestAnimationFrame(step);
+    }
+
+    function animateMouthB(targetOpen, duration = 260) {
+      if (mouthAnimIdB) cancelAnimationFrame(mouthAnimIdB);
+      const startVal = mouthOpenValB;
+      const endVal = targetOpen ? 1 : 0;
+      const t0 = performance.now();
+
+      function step(now) {
+        const raw = Math.min((now - t0) / duration, 1);
+        const e = easeInOutCubic(raw);
+        mouthOpenValB = lerp(startVal, endVal, e);
+        renderMouthB(mouthOpenValB);
+
+        if (raw < 1) {
+          mouthAnimIdB = requestAnimationFrame(step);
+        } else {
+          mouthOpenValB = endVal;
+          renderMouthB(mouthOpenValB);
+        }
+      }
+      mouthAnimIdB = requestAnimationFrame(step);
+    }
+
+    document.querySelectorAll('.expr-btn[data-char="B"]').forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll('.expr-btn[data-char="B"]').forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+
+        if (timeoutB) clearTimeout(timeoutB);
+        selectedExprB = btn.dataset.expr;
+        toggleStateB = false;
+        animateMouthB(false, 180);
+
+        if (selectedExprB === "neutral") {
+          domB.playBtn.classList.add("hidden");
+          morphB(posesB.neutral);
+        } else {
+          domB.playBtn.classList.remove("hidden");
+          if (selectedExprB === "speaking") {
+            morphB(posesB.speaking);
+          } else {
+            morphB(posesB.neutral);
+          }
+        }
+      });
+    });
+
+    domB.playBtn.addEventListener("click", () => {
+      if (timeoutB) clearTimeout(timeoutB);
+
+      if (selectedExprB === "idk") {
+        toggleStateB = !toggleStateB;
+        morphB(toggleStateB ? posesB.idk : posesB.neutral, 400);
+      } else if (selectedExprB === "confused") {
+        toggleStateB = !toggleStateB;
+        morphB(toggleStateB ? posesB.confused : posesB.neutral, 440);
+      } else if (selectedExprB === "okay") {
+        morphB(posesB.okay, 380, () => {
+          timeoutB = setTimeout(() => {
+            morphB(posesB.neutral, 400);
+          }, 1000);
+        });
+      } else if (selectedExprB === "speaking") {
+        toggleStateB = !toggleStateB;
+        animateMouthB(toggleStateB, 260);
+      }
+    });
+
+    /* =========================================================================
+       7. KEYBOARD EXPRESSION SHORTCUTS
+       ========================================================================= */
+    const heldKeys = new Set();
+    let lastShortcutCharacter = null;
+
+    document.addEventListener("keydown", (e) => {
+      heldKeys.add(e.code);
+
+      if (e.repeat) return;
+
+      const digit = Number(e.key);
+      const character = heldKeys.has("KeyA") ? "A" : heldKeys.has("KeyB") ? "B" : null;
+      const maxShortcut = character === "A" ? 6 : 5;
+
+      if (e.shiftKey && character && digit >= 1 && digit <= maxShortcut) {
+        e.preventDefault();
+        const buttons = document.querySelectorAll(`.expr-btn[data-char="${character}"]`);
+        buttons[digit - 1].click();
+        lastShortcutCharacter = character;
+      } else if (e.key === "Control" && lastShortcutCharacter) {
+        e.preventDefault();
+        (lastShortcutCharacter === "A" ? domA.playBtn : domB.playBtn).click();
+      }
+    });
+
+    document.addEventListener("keyup", (e) => heldKeys.delete(e.code));
+    window.addEventListener("blur", () => heldKeys.clear());
+
+    /* =========================================================================
+       8. SCENE-ONLY VIDEO RECORDER
+       ========================================================================= */
+    const recordTrigger = document.getElementById("record-trigger");
+    const recordLabel = document.getElementById("record-label");
+    const recordingReview = document.getElementById("recording-review");
+    const recordingPreview = document.getElementById("recording-preview");
+    const saveRecording = document.getElementById("save-recording");
+    const discardRecording = document.getElementById("discard-recording");
+    let mediaRecorder = null;
+    let microphoneStream = null;
+    let recordingCanvas = null;
+    let recordingFrameId = null;
+    let recordedChunks = [];
+    let recordedUrl = null;
+    const recordingSvgFrames = new Map();
+
+    function drawCover(ctx, image, width, height) {
+      const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
+      const drawWidth = image.naturalWidth * scale;
+      const drawHeight = image.naturalHeight * scale;
+      ctx.drawImage(image, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+    }
+
+    function drawRecordingFrame(ctx, width, height) {
+      ctx.fillStyle = "#FAFAFA";
+      ctx.fillRect(0, 0, width, height);
+
+      if (recordingBackground && recordingBackground.complete) {
+        drawCover(ctx, recordingBackground, width, height);
+      } else {
+        ctx.fillStyle = "#E4E4E7";
+        for (let x = 0; x < width; x += 20) {
+          for (let y = 0; y < height; y += 20) ctx.fillRect(x, y, 1, 1);
+        }
+      }
+
+      document.querySelectorAll(".char-box svg").forEach((svg) => {
+        const rect = svg.getBoundingClientRect();
+        let frame = recordingSvgFrames.get(svg.id);
+        if (!frame) {
+          frame = { ready: null, loading: false };
+          recordingSvgFrames.set(svg.id, frame);
+        }
+
+        if (frame.ready) ctx.drawImage(frame.ready, rect.left, rect.top, rect.width, rect.height);
+
+        if (!frame.loading) {
+          frame.loading = true;
+          const image = new Image();
+          image.onload = () => {
+            frame.ready = image;
+            frame.loading = false;
+          };
+          image.onerror = () => frame.loading = false;
+          const source = new XMLSerializer().serializeToString(svg);
+          image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
+        }
+      });
+
+      recordingFrameId = requestAnimationFrame(() => drawRecordingFrame(ctx, width, height));
+    }
+
+    function preferredRecordingType() {
+      const types = ["video/webm;codecs=vp9,opus", "video/webm;codecs=vp8,opus", "video/webm"];
+      return types.find(type => MediaRecorder.isTypeSupported(type)) || "";
+    }
+
+    async function startRecording() {
+      if (!window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream) {
+        alert("Recording is not supported in this browser.");
+        return;
+      }
+
+      try {
+        microphoneStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (error) {
+        const continueWithoutMic = confirm("Microphone access was not granted. Record without microphone audio?");
+        if (!continueWithoutMic) return;
+        microphoneStream = null;
+      }
+
+      recordingCanvas = document.createElement("canvas");
+      recordingSvgFrames.clear();
+      recordingCanvas.width = window.innerWidth;
+      recordingCanvas.height = window.innerHeight;
+      const ctx = recordingCanvas.getContext("2d");
+      drawRecordingFrame(ctx, recordingCanvas.width, recordingCanvas.height);
+
+      const sceneStream = recordingCanvas.captureStream(30);
+      if (microphoneStream) {
+        microphoneStream.getAudioTracks().forEach(track => sceneStream.addTrack(track));
+      }
+
+      recordedChunks = [];
+      const mimeType = preferredRecordingType();
+      mediaRecorder = new MediaRecorder(sceneStream, mimeType ? { mimeType } : undefined);
+      mediaRecorder.addEventListener("dataavailable", e => {
+        if (e.data.size) recordedChunks.push(e.data);
+      });
+      mediaRecorder.addEventListener("stop", finishRecording);
+      mediaRecorder.start(250);
+      recordTrigger.classList.add("recording");
+      recordLabel.textContent = "End recording";
+    }
+
+    function stopRecording() {
+      if (mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+      cancelAnimationFrame(recordingFrameId);
+      microphoneStream?.getTracks().forEach(track => track.stop());
+      recordTrigger.classList.remove("recording");
+      recordLabel.textContent = "Record";
+    }
+
+    function finishRecording() {
+      const type = mediaRecorder.mimeType || "video/webm";
+      const blob = new Blob(recordedChunks, { type });
+      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+      recordedUrl = URL.createObjectURL(blob);
+      recordingPreview.src = recordedUrl;
+      recordingReview.classList.add("open");
+    }
+
+    function closeRecordingReview() {
+      recordingPreview.pause();
+      recordingPreview.removeAttribute("src");
+      recordingPreview.load();
+      recordingReview.classList.remove("open");
+      if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+      recordedUrl = null;
+    }
+
+    recordTrigger.addEventListener("click", () => {
+      if (mediaRecorder?.state === "recording") stopRecording();
+      else startRecording();
+    });
+
+    saveRecording.addEventListener("click", () => {
+      if (!recordedUrl) return;
+      const link = document.createElement("a");
+      link.href = recordedUrl;
+      link.download = `character-recording-${new Date().toISOString().replace(/[:.]/g, "-")}.webm`;
+      link.click();
+      closeRecordingReview();
+    });
+
+    discardRecording.addEventListener("click", closeRecordingReview);
+
+    // Initial render
+    renderA(currentA);
+    renderB(currentB);
+  </script>
+</body>
+</html>
