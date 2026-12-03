@@ -502,8 +502,8 @@
           />
 
           <!-- Eyes -->
-          <circle cx="142" cy="158" r="4.2" fill="#000000" />
-          <circle cx="192" cy="156" r="4.2" fill="#000000" />
+          <circle id="a-eye-left" cx="142" cy="158" r="4.2" fill="#000000" />
+          <circle id="a-eye-right" cx="192" cy="156" r="4.2" fill="#000000" />
 
           <!-- Mouth (Smoothly morphed between closed line & open speaking mouth) -->
           <path
@@ -708,8 +708,8 @@
             stroke-width="5.2"
           />
           <!-- Eyes -->
-          <circle cx="106" cy="133" r="3.8" fill="#000000" />
-          <circle cx="151" cy="133" r="3.8" fill="#000000" />
+          <circle id="b-eye-left" cx="106" cy="133" r="3.8" fill="#000000" />
+          <circle id="b-eye-right" cx="151" cy="133" r="3.8" fill="#000000" />
 
           <!-- Smoothly Morphing Mouth for Character B -->
           <ellipse
@@ -750,6 +750,7 @@
           <button class="expr-btn" data-char="A" data-expr="okay">Okay</button>
           <button class="expr-btn" data-char="A" data-expr="idk">IDK</button>
           <button class="expr-btn" data-char="A" data-expr="speaking">Speaking</button>
+          <button class="expr-btn" data-char="A" data-expr="facepalm">Face palm</button>
           <button class="mouth-move-btn" id="mouth-move-a" type="button" title="Mouth move" aria-label="Mouth move">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 5.5A3.5 3.5 0 0 1 7.5 2h9A3.5 3.5 0 0 1 20 5.5v5A3.5 3.5 0 0 1 16.5 14H11l-4.5 4v-4.2A3.5 3.5 0 0 1 4 10.5z"></path>
@@ -774,6 +775,7 @@
           <button class="expr-btn" data-char="B" data-expr="confused">Confused</button>
           <button class="expr-btn" data-char="B" data-expr="okay">Okay</button>
           <button class="expr-btn" data-char="B" data-expr="speaking">Speaking</button>
+          <button class="expr-btn" data-char="B" data-expr="facepalm">Face palm</button>
           <button class="mouth-move-btn" id="mouth-move-b" type="button" title="Mouth move" aria-label="Mouth move">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M4 5.5A3.5 3.5 0 0 1 7.5 2h9A3.5 3.5 0 0 1 20 5.5v5A3.5 3.5 0 0 1 16.5 14H11l-4.5 4v-4.2A3.5 3.5 0 0 1 4 10.5z"></path>
@@ -964,6 +966,8 @@
       qmarks: document.getElementById("a-qmarks"),
       mouth: document.getElementById("a-mouth"),
       mouthCavity: document.getElementById("a-mouth-cavity"),
+      eyeLeft: document.getElementById("a-eye-left"),
+      eyeRight: document.getElementById("a-eye-right"),
       playBtn: document.getElementById("play-a")
     };
 
@@ -997,6 +1001,11 @@
         lsx: 104, lsy: 226, lex: 116, ley: 264, lwx: 136, lwy: 234,
         rsx: 194, rsy: 226, rex: 212, rey: 260, rwx: 226, rwy: 216,
         headTilt: -1, mouthCurve: 176, flipflopOp: 0
+      },
+      facepalm: {
+        lsx: 104, lsy: 226, lex: 128, ley: 184, lwx: 146, lwy: 154,
+        rsx: 194, rsy: 226, rex: 202, rey: 256, rwx: 206, rwy: 284,
+        headTilt: 0, mouthCurve: 177, flipflopOp: 0
       }
     };
 
@@ -1096,6 +1105,8 @@
         selectedExprA = btn.dataset.expr;
         toggleStateA = false;
         animateMouthA(false, 180);
+        domA.eyeLeft.setAttribute("opacity", "1");
+        domA.eyeRight.setAttribute("opacity", "1");
         mouthMoveA.classList.remove("play-active");
         domA.qmarks.classList.remove("q-marks-anim");
         domA.qmarks.setAttribute("opacity", "0");
@@ -1111,6 +1122,8 @@
             morphA(posesA.confused);
           } else if (selectedExprA === "speaking") {
             morphA(posesA.speaking);
+          } else if (selectedExprA === "facepalm") {
+            morphA(posesA.facepalm);
           } else {
             morphA(posesA.neutral);
           }
@@ -1142,6 +1155,11 @@
       } else if (selectedExprA === "speaking") {
         toggleStateA = !toggleStateA;
         animateMouthA(toggleStateA, 260);
+      } else if (selectedExprA === "facepalm") {
+        toggleStateA = !toggleStateA;
+        domA.eyeLeft.setAttribute("opacity", toggleStateA ? "0" : "1");
+        domA.eyeRight.setAttribute("opacity", toggleStateA ? "0" : "1");
+        morphA(toggleStateA ? posesA.facepalm : posesA.neutral, 450);
       }
     });
 
@@ -1168,6 +1186,8 @@
       scratchLines: document.getElementById("b-scratch-lines"),
       mouthOuter: document.getElementById("b-mouth-outer"),
       mouthInner: document.getElementById("b-mouth-inner"),
+      eyeLeft: document.getElementById("b-eye-left"),
+      eyeRight: document.getElementById("b-eye-right"),
       playBtn: document.getElementById("play-b")
     };
 
@@ -1194,6 +1214,11 @@
       },
       speaking: {
         lsx: 103, lsy: 216, lex: 88, ley: 254, lwx: 70, lwy: 222, lRot: 115,
+        rsx: 143, rsy: 216, rex: 152, rey: 252, rwx: 158, rwy: 282, rRot: 0,
+        okMode: 0, scratchOp: 0
+      },
+      facepalm: {
+        lsx: 103, lsy: 216, lex: 112, ley: 172, lwx: 126, lwy: 145, lRot: 0,
         rsx: 143, rsy: 216, rex: 152, rey: 252, rwx: 158, rwy: 282, rRot: 0,
         okMode: 0, scratchOp: 0
       }
@@ -1309,6 +1334,8 @@
         selectedExprB = btn.dataset.expr;
         toggleStateB = false;
         animateMouthB(false, 180);
+        domB.eyeLeft.setAttribute("opacity", "1");
+        domB.eyeRight.setAttribute("opacity", "1");
         mouthMoveB.classList.remove("play-active");
 
         if (selectedExprB === "neutral") {
@@ -1320,6 +1347,8 @@
           btn.textContent = "▶ Play";
           if (selectedExprB === "speaking") {
             morphB(posesB.speaking);
+          } else if (selectedExprB === "facepalm") {
+            morphB(posesB.facepalm);
           } else {
             morphB(posesB.neutral);
           }
@@ -1347,6 +1376,11 @@
       } else if (selectedExprB === "speaking") {
         toggleStateB = !toggleStateB;
         animateMouthB(toggleStateB, 260);
+      } else if (selectedExprB === "facepalm") {
+        toggleStateB = !toggleStateB;
+        domB.eyeLeft.setAttribute("opacity", toggleStateB ? "0" : "1");
+        domB.eyeRight.setAttribute("opacity", toggleStateB ? "0" : "1");
+        morphB(toggleStateB ? posesB.facepalm : posesB.neutral, 450);
       }
     });
 
