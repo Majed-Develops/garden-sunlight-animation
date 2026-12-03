@@ -321,6 +321,40 @@
       box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
     }
 
+    .mouth-move-btn {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid #E4E4E7;
+      background: #F4F4F5;
+      color: #18181B;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .mouth-move-btn.play-active {
+      background: #16A34A;
+      color: #FFFFFF;
+      border-color: #16A34A;
+    }
+
+    @media (max-width: 700px) {
+      .mouth-move-btn {
+        position: sticky;
+        right: 0;
+        z-index: 2;
+        flex-shrink: 0;
+        background: #F4F4F5;
+        box-shadow: -8px 0 10px rgba(255, 255, 255, 0.9);
+      }
+
+      .mouth-move-btn.play-active {
+        background: #16A34A;
+        box-shadow: -8px 0 10px rgba(255, 255, 255, 0.9);
+      }
+    }
+
     /* Dedicated Action Play Button inside expanded bar */
     .play-trigger {
       display: inline-flex;
@@ -770,6 +804,7 @@
           <button class="expr-btn" data-char="A" data-expr="okay">Okay</button>
           <button class="expr-btn" data-char="A" data-expr="idk">IDK</button>
           <button class="expr-btn" data-char="A" data-expr="speaking">Speaking</button>
+          <button class="mouth-move-btn" id="mouth-move-a" type="button">Mouth move</button>
           <button class="play-trigger hidden" id="play-a" title="Trigger Expression Action">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -788,6 +823,7 @@
           <button class="expr-btn" data-char="B" data-expr="confused">Confused</button>
           <button class="expr-btn" data-char="B" data-expr="okay">Okay</button>
           <button class="expr-btn" data-char="B" data-expr="speaking">Speaking</button>
+          <button class="mouth-move-btn" id="mouth-move-b" type="button">Mouth move</button>
           <button class="play-trigger hidden" id="play-b" title="Trigger Expression Action">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor">
               <polygon points="5 3 19 12 5 21 5 3"></polygon>
@@ -997,6 +1033,7 @@
     let selectedExprA = "neutral";
     let toggleStateA = false;
     let timeoutA = null;
+    const mouthMoveA = document.getElementById("mouth-move-a");
 
     function renderMouthA(openT) {
       // Smoothly opens jaw/mouth cavity from 0 to 1
@@ -1085,6 +1122,7 @@
         selectedExprA = btn.dataset.expr;
         toggleStateA = false;
         animateMouthA(false, 180);
+        mouthMoveA.classList.remove("play-active");
         domA.qmarks.classList.remove("q-marks-anim");
         domA.qmarks.setAttribute("opacity", "0");
 
@@ -1103,6 +1141,8 @@
             morphA(posesA.neutral);
           }
         }
+
+        if (selectedExprA !== "neutral") domA.playBtn.click();
       });
     });
 
@@ -1129,6 +1169,12 @@
         toggleStateA = !toggleStateA;
         animateMouthA(toggleStateA, 260);
       }
+    });
+
+    mouthMoveA.addEventListener("click", () => {
+      const opening = mouthOpenValA < 0.5;
+      mouthMoveA.classList.toggle("play-active", opening);
+      animateMouthA(opening, 260);
     });
 
     /* =========================================================================
@@ -1186,6 +1232,7 @@
     let selectedExprB = "neutral";
     let toggleStateB = false;
     let timeoutB = null;
+    const mouthMoveB = document.getElementById("mouth-move-b");
 
     function renderMouthB(openT) {
       const rx = lerp(6, 11, openT);
@@ -1288,6 +1335,7 @@
         selectedExprB = btn.dataset.expr;
         toggleStateB = false;
         animateMouthB(false, 180);
+        mouthMoveB.classList.remove("play-active");
 
         if (selectedExprB === "neutral") {
           domB.playBtn.classList.add("hidden");
@@ -1302,6 +1350,8 @@
             morphB(posesB.neutral);
           }
         }
+
+        if (selectedExprB !== "neutral") domB.playBtn.click();
       });
     });
 
@@ -1324,6 +1374,12 @@
         toggleStateB = !toggleStateB;
         animateMouthB(toggleStateB, 260);
       }
+    });
+
+    mouthMoveB.addEventListener("click", () => {
+      const opening = mouthOpenValB < 0.5;
+      mouthMoveB.classList.toggle("play-active", opening);
+      animateMouthB(opening, 260);
     });
 
     /* =========================================================================
