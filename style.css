@@ -521,7 +521,7 @@ body {
 .prop-library-item img { width:100%; height:100%; object-fit:contain; }
 .prop-remove { position:absolute; top:3px; right:3px; width:20px; height:20px; border:0; border-radius:50%; background:#DC2626; color:#FFF; cursor:pointer; }
 #props-layer { position:fixed; inset:0; z-index:20; pointer-events:none; }
-.scene-prop { position:absolute; width:140px; max-width:30vw; cursor:move; pointer-events:auto; touch-action:none; user-select:none; }
+.scene-prop { position:absolute; z-index:1; width:140px; max-width:30vw; cursor:move; pointer-events:auto; touch-action:none; user-select:none; }
 .scene-prop img { display:block; width:100%; height:auto; pointer-events:none; }
 .props-dock { display:flex; gap:6px; flex-wrap:wrap; max-width:min(45vw, 420px); }
 .prop-toggle { width:38px; height:38px; padding:3px; border:1.5px solid #18181B; border-radius:50%; background:#FFF; cursor:pointer; }

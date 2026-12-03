@@ -652,6 +652,13 @@
       menuTrigger.setAttribute("aria-expanded", String(open));
     });
 
+    document.addEventListener("click", (e) => {
+      if (!propsMenu.classList.contains("open")) return;
+      if (e.target.closest("#props-menu, #menu-trigger")) return;
+      propsMenu.classList.remove("open");
+      menuTrigger.setAttribute("aria-expanded", "false");
+    });
+
     function saveImageProps() {
       localStorage.setItem("garden-image-props", JSON.stringify(imageProps));
     }
@@ -712,30 +719,67 @@
         image.src = prop.src;
         sceneProp.appendChild(image);
         propsLayer.appendChild(sceneProp);
+        const pointers = new Map();
+        let pinchDistance = 0;
+        let pinchWidth = 140;
+
+        const resizeProp = (amount) => {
+          const currentWidth = parseFloat(sceneProp.style.width) || prop.width || 140;
+          prop.width = Math.max(40, Math.min(window.innerWidth * 0.8, currentWidth + amount));
+          sceneProp.style.width = `${prop.width}px`;
+          saveImageProps();
+        };
+
+        sceneProp.addEventListener("wheel", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          resizeProp(e.deltaY < 0 ? (e.ctrlKey ? 4 : 8) : (e.ctrlKey ? -4 : -8));
+        }, { passive: false });
+
         sceneProp.addEventListener("pointerdown", (e) => {
           e.stopPropagation();
+          pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          sceneProp.setPointerCapture(e.pointerId);
+
+          if (pointers.size === 2) {
+            const points = [...pointers.values()];
+            pinchDistance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+            pinchWidth = parseFloat(sceneProp.style.width) || prop.width || 140;
+            return;
+          }
+
           const startX = e.clientX;
           const startY = e.clientY;
           const startLeft = sceneProp.offsetLeft;
           const startTop = sceneProp.offsetTop;
-          sceneProp.setPointerCapture(e.pointerId);
           const move = (event) => {
+            if (pointers.size > 1) {
+              pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+              const points = [...pointers.values()];
+              const distance = Math.hypot(points[0].x - points[1].x, points[0].y - points[1].y);
+              if (pinchDistance > 0) resizeProp((pinchWidth * distance / pinchDistance) - (parseFloat(sceneProp.style.width) || pinchWidth));
+              return;
+            }
             sceneProp.style.left = `${startLeft + event.clientX - startX}px`;
             sceneProp.style.top = `${startTop + event.clientY - startY}px`;
             prop.x = sceneProp.offsetLeft;
             prop.y = sceneProp.offsetTop;
           };
-          const end = () => {
+          const end = (event) => {
+            pointers.delete(event.pointerId);
+            pinchDistance = 0;
             sceneProp.removeEventListener("pointermove", move);
             sceneProp.removeEventListener("pointerup", end);
             saveImageProps();
           };
           sceneProp.addEventListener("pointermove", move);
-          sceneProp.addEventListener("pointerup", end, { once: true });
+          sceneProp.addEventListener("pointerup", end);
+          sceneProp.addEventListener("pointercancel", end);
         });
       }
       sceneProp.style.left = `${prop.x ?? 40}px`;
       sceneProp.style.top = `${prop.y ?? 100}px`;
+      sceneProp.style.width = `${prop.width ?? 140}px`;
       sceneProp.hidden = !prop.visible;
     }
 
