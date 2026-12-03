@@ -314,6 +314,13 @@
       border-color: #18181B;
     }
 
+    .expr-btn.play-active {
+      background: #16A34A;
+      color: #FFFFFF;
+      border-color: #16A34A;
+      box-shadow: 0 2px 8px rgba(22, 163, 74, 0.3);
+    }
+
     /* Dedicated Action Play Button inside expanded bar */
     .play-trigger {
       display: inline-flex;
@@ -1060,8 +1067,18 @@
     }
 
     document.querySelectorAll('.expr-btn[data-char="A"]').forEach((btn) => {
+      btn.dataset.label = btn.textContent;
       btn.addEventListener("click", () => {
+        if (btn.classList.contains("play-active")) {
+          domA.playBtn.click();
+          return;
+        }
+
         document.querySelectorAll('.expr-btn[data-char="A"]').forEach(b => b.classList.remove("active"));
+        document.querySelectorAll('.expr-btn[data-char="A"]').forEach(b => {
+          b.classList.remove("play-active");
+          b.textContent = b.dataset.label;
+        });
         btn.classList.add("active");
 
         if (timeoutA) clearTimeout(timeoutA);
@@ -1075,7 +1092,9 @@
           domA.playBtn.classList.add("hidden");
           morphA(posesA.neutral);
         } else {
-          domA.playBtn.classList.remove("hidden");
+          domA.playBtn.classList.add("hidden");
+          btn.classList.add("play-active");
+          btn.textContent = "▶ Play";
           if (selectedExprA === "confused") {
             morphA(posesA.confused);
           } else if (selectedExprA === "speaking") {
@@ -1251,8 +1270,18 @@
     }
 
     document.querySelectorAll('.expr-btn[data-char="B"]').forEach((btn) => {
+      btn.dataset.label = btn.textContent;
       btn.addEventListener("click", () => {
+        if (btn.classList.contains("play-active")) {
+          domB.playBtn.click();
+          return;
+        }
+
         document.querySelectorAll('.expr-btn[data-char="B"]').forEach(b => b.classList.remove("active"));
+        document.querySelectorAll('.expr-btn[data-char="B"]').forEach(b => {
+          b.classList.remove("play-active");
+          b.textContent = b.dataset.label;
+        });
         btn.classList.add("active");
 
         if (timeoutB) clearTimeout(timeoutB);
@@ -1264,7 +1293,9 @@
           domB.playBtn.classList.add("hidden");
           morphB(posesB.neutral);
         } else {
-          domB.playBtn.classList.remove("hidden");
+          domB.playBtn.classList.add("hidden");
+          btn.classList.add("play-active");
+          btn.textContent = "▶ Play";
           if (selectedExprB === "speaking") {
             morphB(posesB.speaking);
           } else {
