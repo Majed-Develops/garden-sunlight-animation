@@ -890,6 +890,14 @@
       wrapper.style.setProperty("--character-scale", characterScale.toFixed(1));
     }
 
+    // Trackpad pinch (reported as Ctrl+wheel), Ctrl+scroll fallback, and mouse wheel resize.
+    wrapper.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const isTrackpadPinch = e.ctrlKey;
+      const resizeDirection = e.deltaY < 0 ? 1 : -1;
+      resizeCharacters(resizeDirection * (isTrackpadPinch ? 0.04 : 0.08));
+    }, { passive: false });
+
     /* =========================================================================
        2. BACKGROUND IMAGE PICKER (100% SCREEN)
        ========================================================================= */
