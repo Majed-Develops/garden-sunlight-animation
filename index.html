@@ -191,47 +191,6 @@
       min-width: 0;
     }
 
-    .zoom-controls {
-      position: absolute;
-      left: 50%;
-      bottom: 0;
-      transform: translateX(-50%);
-      display: flex;
-      gap: 8px;
-      z-index: 0;
-      opacity: 0;
-      pointer-events: none;
-      transition: opacity 0.2s ease;
-    }
-
-    .zoom-controls.visible {
-      opacity: 1;
-      pointer-events: auto;
-    }
-
-    .zoom-btn {
-      width: 46px;
-      height: 46px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      border: 1.5px solid #18181B;
-      border-radius: 50%;
-      background: #FFFFFF;
-      color: #18181B;
-      cursor: pointer;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.08);
-      transition: transform 0.15s ease, background-color 0.15s ease;
-    }
-
-    .zoom-btn:hover {
-      background: #F4F4F5;
-    }
-
-    .zoom-btn:active {
-      transform: scale(0.94);
-    }
-
     /* Expandable Pill Containers for A & B */
     .char-pill {
       display: flex;
@@ -455,18 +414,9 @@
         padding: 7px 10px;
       }
 
-      .zoom-controls {
-        bottom: 56px;
-      }
-
-      .zoom-btn,
       .bg-btn,
       .record-btn {
         height: 42px;
-      }
-
-      .zoom-btn {
-        width: 42px;
       }
 
       .bg-btn {
@@ -499,10 +449,6 @@
 
       .bottom-dock > .dock-group:last-child {
         justify-content: flex-end;
-      }
-
-      .zoom-controls {
-        bottom: 94px;
       }
 
       .review-card {
@@ -844,23 +790,6 @@
       </div>
     </div>
 
-    <div class="zoom-controls" aria-label="Character size controls">
-      <button class="zoom-btn" id="zoom-out" type="button" title="Make characters smaller" aria-label="Make characters smaller">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5"></circle>
-          <path d="M15.5 15.5 21 21"></path>
-          <path d="M7.5 10.5h6"></path>
-        </svg>
-      </button>
-      <button class="zoom-btn" id="zoom-in" type="button" title="Make characters larger" aria-label="Make characters larger">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="10.5" cy="10.5" r="6.5"></circle>
-          <path d="M15.5 15.5 21 21"></path>
-          <path d="M7.5 10.5h6M10.5 7.5v6"></path>
-        </svg>
-      </button>
-    </div>
-
     <!-- Bottom-Right Background Picker -->
     <div class="dock-group">
       <input type="file" id="bg-input" accept="image/*" />
@@ -893,8 +822,26 @@
     let isDragging = false;
     let dragOffsetX = 0;
     let dragOffsetY = 0;
+    const activePointers = new Map();
+    let pinchStartDistance = 0;
+    let pinchStartScale = 1;
+
+    function pointerDistance() {
+      const points = [...activePointers.values()];
+      return Math.hypot(points[0].clientX - points[1].clientX, points[0].clientY - points[1].clientY);
+    }
 
     wrapper.addEventListener("pointerdown", (e) => {
+      activePointers.set(e.pointerId, e);
+      wrapper.setPointerCapture(e.pointerId);
+
+      if (activePointers.size === 2) {
+        isDragging = false;
+        pinchStartDistance = pointerDistance();
+        pinchStartScale = characterScale;
+        return;
+      }
+
       isDragging = true;
       const rect = wrapper.getBoundingClientRect();
       wrapper.style.transform = "none";
@@ -906,33 +853,42 @@
     });
 
     wrapper.addEventListener("pointermove", (e) => {
+      if (!activePointers.has(e.pointerId)) return;
+      activePointers.set(e.pointerId, e);
+
+      if (activePointers.size >= 2) {
+        const distance = pointerDistance();
+        if (pinchStartDistance > 0) {
+          characterScale = Math.min(1.6, Math.max(0.6, pinchStartScale * distance / pinchStartDistance));
+          wrapper.style.setProperty("--character-scale", characterScale.toFixed(2));
+        }
+        return;
+      }
+
       if (!isDragging) return;
       wrapper.style.left = (e.clientX - dragOffsetX) + "px";
       wrapper.style.top = (e.clientY - dragOffsetY) + "px";
     });
 
     wrapper.addEventListener("pointerup", (e) => {
+      activePointers.delete(e.pointerId);
       isDragging = false;
-      wrapper.releasePointerCapture(e.pointerId);
+      pinchStartDistance = 0;
+      if (wrapper.hasPointerCapture(e.pointerId)) wrapper.releasePointerCapture(e.pointerId);
     });
 
-    const zoomOut = document.getElementById("zoom-out");
-    const zoomIn = document.getElementById("zoom-in");
+    wrapper.addEventListener("pointercancel", (e) => {
+      activePointers.delete(e.pointerId);
+      isDragging = false;
+      pinchStartDistance = 0;
+    });
+
     let characterScale = 1;
 
     function resizeCharacters(amount) {
       characterScale = Math.min(1.6, Math.max(0.6, characterScale + amount));
       wrapper.style.setProperty("--character-scale", characterScale.toFixed(1));
     }
-
-    zoomOut.addEventListener("click", () => resizeCharacters(-0.1));
-    zoomIn.addEventListener("click", () => resizeCharacters(0.1));
-
-    const zoomControls = document.querySelector(".zoom-controls");
-    document.addEventListener("click", (e) => {
-      if (e.target.closest("button, input, .char-pill, .zoom-controls, #characters-wrapper")) return;
-      zoomControls.classList.toggle("visible");
-    });
 
     /* =========================================================================
        2. BACKGROUND IMAGE PICKER (100% SCREEN)
