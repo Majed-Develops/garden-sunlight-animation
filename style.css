@@ -476,3 +476,61 @@ body {
     animation: popFloat 1.1s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     transform-origin: 95px 105px;
 }
+
+.menu-btn {
+    position: fixed;
+    top: 16px;
+    left: 16px;
+    z-index: 60;
+    width: 46px;
+    height: 46px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: 1.5px solid #18181B;
+    border-radius: 50%;
+    background: #FFFFFF;
+    color: #18181B;
+    cursor: pointer;
+    box-shadow: 0 6px 20px rgba(0,0,0,.08);
+}
+
+.props-menu {
+    position: fixed;
+    top: 70px;
+    left: 16px;
+    z-index: 70;
+    width: min(300px, calc(100vw - 32px));
+    max-height: min(70vh, 500px);
+    padding: 14px;
+    overflow-y: auto;
+    display: none;
+    border: 1.5px solid #18181B;
+    border-radius: 16px;
+    background: #FFFFFF;
+    box-shadow: 0 14px 40px rgba(0,0,0,.16);
+}
+
+.props-menu.open { display: block; }
+.props-menu-header { display:flex; justify-content:space-between; margin-bottom:10px; font-size:13px; }
+.props-menu-header span { color:#71717A; }
+#prop-image-input { display:none; }
+.add-image-btn { display:block; padding:9px 12px; border-radius:999px; background:#18181B; color:#FFF; text-align:center; font-size:13px; font-weight:700; cursor:pointer; }
+.props-library { display:grid; grid-template-columns:repeat(3, 1fr); gap:8px; margin-top:12px; }
+.prop-library-item { position:relative; aspect-ratio:1; overflow:hidden; border:1px solid #E4E4E7; border-radius:10px; background:#F4F4F5; cursor:pointer; }
+.prop-library-item img { width:100%; height:100%; object-fit:contain; }
+.prop-remove { position:absolute; top:3px; right:3px; width:20px; height:20px; border:0; border-radius:50%; background:#DC2626; color:#FFF; cursor:pointer; }
+#props-layer { position:fixed; inset:0; z-index:20; pointer-events:none; }
+.scene-prop { position:absolute; width:140px; max-width:30vw; cursor:move; pointer-events:auto; touch-action:none; user-select:none; }
+.scene-prop img { display:block; width:100%; height:auto; pointer-events:none; }
+.props-dock { display:flex; gap:6px; flex-wrap:wrap; max-width:min(45vw, 420px); }
+.prop-toggle { width:38px; height:38px; padding:3px; border:1.5px solid #18181B; border-radius:50%; background:#FFF; cursor:pointer; }
+.prop-toggle img { width:100%; height:100%; object-fit:contain; }
+.prop-toggle.hidden-prop { opacity:.5; }
+
+@media (max-width:700px) {
+    .menu-btn { top:10px; left:10px; width:42px; height:42px; }
+    .props-menu { top:62px; left:10px; }
+    .scene-prop { max-width:42vw; }
+    .props-dock { max-width:55vw; }
+}

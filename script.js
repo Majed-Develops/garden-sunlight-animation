@@ -638,6 +638,123 @@
     let recordedUrl = null;
     const recordingSvgFrames = new Map();
 
+    const propsMenu = document.getElementById("props-menu");
+    const menuTrigger = document.getElementById("menu-trigger");
+    const propInput = document.getElementById("prop-image-input");
+    const propsLibrary = document.getElementById("props-library");
+    const propsDock = document.getElementById("props-dock");
+    const propsLayer = document.getElementById("props-layer");
+    const propsCount = document.getElementById("props-count");
+    let imageProps = JSON.parse(localStorage.getItem("garden-image-props") || "[]");
+
+    menuTrigger.addEventListener("click", () => {
+      const open = propsMenu.classList.toggle("open");
+      menuTrigger.setAttribute("aria-expanded", String(open));
+    });
+
+    function saveImageProps() {
+      localStorage.setItem("garden-image-props", JSON.stringify(imageProps));
+    }
+
+    function renderImageProps() {
+      propsLibrary.innerHTML = "";
+      propsDock.innerHTML = "";
+      propsCount.textContent = `${imageProps.length}/10`;
+
+      imageProps.forEach((prop) => {
+        const libraryItem = document.createElement("div");
+        libraryItem.className = "prop-library-item";
+        libraryItem.title = "Add to scene";
+        const thumb = document.createElement("img");
+        thumb.src = prop.src;
+        const remove = document.createElement("button");
+        remove.className = "prop-remove";
+        remove.textContent = "×";
+        remove.title = "Remove image";
+        remove.addEventListener("click", (e) => {
+          e.stopPropagation();
+          imageProps = imageProps.filter(item => item.id !== prop.id);
+          saveImageProps();
+          renderImageProps();
+        });
+        libraryItem.append(thumb, remove);
+        libraryItem.addEventListener("click", () => addPropToScene(prop));
+        propsLibrary.appendChild(libraryItem);
+
+        const toggle = document.createElement("button");
+        toggle.className = "prop-toggle";
+        toggle.title = "Show or hide image";
+        const toggleImage = document.createElement("img");
+        toggleImage.src = prop.src;
+        toggle.appendChild(toggleImage);
+        toggle.addEventListener("click", () => {
+          prop.visible = !prop.visible;
+          let sceneProp = document.getElementById(`scene-prop-${prop.id}`);
+          if (!sceneProp && prop.visible) {
+            addPropToScene(prop);
+            sceneProp = document.getElementById(`scene-prop-${prop.id}`);
+          }
+          if (sceneProp) sceneProp.hidden = !prop.visible;
+          toggle.classList.toggle("hidden-prop", !prop.visible);
+          saveImageProps();
+        });
+        propsDock.appendChild(toggle);
+      });
+    }
+
+    function addPropToScene(prop) {
+      let sceneProp = document.getElementById(`scene-prop-${prop.id}`);
+      if (!sceneProp) {
+        sceneProp = document.createElement("div");
+        sceneProp.id = `scene-prop-${prop.id}`;
+        sceneProp.className = "scene-prop";
+        const image = document.createElement("img");
+        image.src = prop.src;
+        sceneProp.appendChild(image);
+        propsLayer.appendChild(sceneProp);
+        sceneProp.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          const startX = e.clientX;
+          const startY = e.clientY;
+          const startLeft = sceneProp.offsetLeft;
+          const startTop = sceneProp.offsetTop;
+          sceneProp.setPointerCapture(e.pointerId);
+          const move = (event) => {
+            sceneProp.style.left = `${startLeft + event.clientX - startX}px`;
+            sceneProp.style.top = `${startTop + event.clientY - startY}px`;
+            prop.x = sceneProp.offsetLeft;
+            prop.y = sceneProp.offsetTop;
+          };
+          const end = () => {
+            sceneProp.removeEventListener("pointermove", move);
+            sceneProp.removeEventListener("pointerup", end);
+            saveImageProps();
+          };
+          sceneProp.addEventListener("pointermove", move);
+          sceneProp.addEventListener("pointerup", end, { once: true });
+        });
+      }
+      sceneProp.style.left = `${prop.x ?? 40}px`;
+      sceneProp.style.top = `${prop.y ?? 100}px`;
+      sceneProp.hidden = !prop.visible;
+    }
+
+    propInput.addEventListener("change", () => {
+      [...propInput.files].slice(0, 10 - imageProps.length).forEach(file => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          imageProps.push({ id: `${Date.now()}-${Math.random().toString(36).slice(2)}`, src: reader.result, x: 40, y: 100, visible: true });
+          saveImageProps();
+          renderImageProps();
+        };
+        reader.readAsDataURL(file);
+      });
+      propInput.value = "";
+    });
+
+    renderImageProps();
+    imageProps.filter(prop => prop.visible).forEach(addPropToScene);
+
     function drawCover(ctx, image, width, height) {
       const scale = Math.max(width / image.naturalWidth, height / image.naturalHeight);
       const drawWidth = image.naturalWidth * scale;
@@ -679,6 +796,11 @@
           const source = new XMLSerializer().serializeToString(svg);
           image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(source)}`;
         }
+      });
+
+      document.querySelectorAll(".scene-prop:not([hidden]) img").forEach((image) => {
+        const rect = image.getBoundingClientRect();
+        if (image.complete) ctx.drawImage(image, rect.left, rect.top, rect.width, rect.height);
       });
 
       recordingFrameId = requestAnimationFrame(() => drawRecordingFrame(ctx, width, height));

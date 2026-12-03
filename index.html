@@ -13,6 +13,17 @@
   <!-- Fullscreen Background -->
   <div id="bg-layer"></div>
 
+  <button class="menu-btn" id="menu-trigger" type="button" aria-label="Open image props menu" aria-expanded="false">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>
+  </button>
+
+  <aside class="props-menu" id="props-menu" aria-label="Image props menu">
+    <div class="props-menu-header"><strong>Image props</strong><span id="props-count">0/10</span></div>
+    <label class="add-image-btn" for="prop-image-input">Add image</label>
+    <input id="prop-image-input" type="file" accept="image/*" multiple />
+    <div class="props-library" id="props-library"></div>
+  </aside>
+
   <button class="record-btn" id="record-trigger" type="button">
     <span class="record-dot" aria-hidden="true"></span>
     <span id="record-label">Record</span>
@@ -159,9 +170,12 @@
 
   </div>
 
+  <div id="props-layer" aria-hidden="true"></div>
+
   <!-- Bottom-Most Dock -->
   <div class="bottom-dock">
     <div class="dock-group">
+      <div class="props-dock" id="props-dock"></div>
       <!-- Character A Expandable Pill -->
       <div class="char-pill" id="pill-a">
         <button class="toggle-circle" id="btn-toggle-a">A</button>
